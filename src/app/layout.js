@@ -1,5 +1,6 @@
 import { Cinzel, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import SWRegister from '@/components/SWRegister'
 
 export const metadata = {
   title: 'Lumina - Espacio de Paz y Esperanza',
@@ -29,6 +30,7 @@ export default function RootLayout({ children }) {
       </head>
 <body suppressHydrationWarning>
   <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+  <SWRegister />
   {children}
 </body>
     </html>
