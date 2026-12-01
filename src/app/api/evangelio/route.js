@@ -19,6 +19,15 @@ function obtenerFechaVaticano() {
   return `${year}/${month}/${day}`;
 }
 
+function normalizarTexto(texto = '') {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function extraerLecturas(html) {
   const $ = cheerio.load(html);
 
@@ -28,30 +37,28 @@ function extraerLecturas(html) {
 
   const indicacion = $('[class*="indicazioneLiturgica"], .indicazioneLiturgica');
   if (indicacion.length > 0) {
-    indicacionLiturgica = indicacion.eq(0).text().trim();
+    indicacionLiturgica = indicacion.eq(0).text().trim() || null;
   }
 
-  $('section.section--evidence').each((_, element) => {
+  $('section').each((_, element) => {
     const section = $(element);
-    const title = section.find('h2').text().trim();
-    const paragraphs = section.find('p');
+    const headingText = section.find('h1, h2, h3').first().text().trim();
+    const headingNorm = normalizarTexto(headingText);
 
-    if (title === 'Lectura del Día' && paragraphs.length >= 2) {
-      primeraLectura.cita = paragraphs.eq(1).text().trim();
-      let texto = '';
-      for (let j = 2; j < paragraphs.length; j++) {
-        const t = $(paragraphs[j]).text().trim();
-        if (t.length > 0) texto += (texto ? ' ' : '') + t;
-      }
-      primeraLectura.lectura = texto;
-    } else if (title === 'Evangelio del Día' && paragraphs.length >= 2) {
-      evangelio.cita = paragraphs.eq(1).text().trim();
-      let texto = '';
-      for (let j = 2; j < paragraphs.length; j++) {
-        const t = $(paragraphs[j]).text().trim();
-        if (t.length > 0) texto += (texto ? ' ' : '') + t;
-      }
-      evangelio.lectura = texto;
+    const textosParrafos = [];
+    section.find('p').each((__, p) => {
+      const t = $(p).text().replace(/\s+/g, ' ').trim();
+      if (t.length > 0) textosParrafos.push(t);
+    });
+
+    if (headingNorm.includes('lectura del dia') && textosParrafos.length >= 2) {
+      primeraLectura.cita = textosParrafos[0] || null;
+      primeraLectura.lectura = textosParrafos.slice(1).join(' ') || null;
+    }
+
+    if (headingNorm.includes('evangelio del dia') && textosParrafos.length >= 2) {
+      evangelio.cita = textosParrafos[0] || null;
+      evangelio.lectura = textosParrafos.slice(1).join(' ') || null;
     }
   });
 
@@ -74,7 +81,7 @@ export async function GET() {
 
     if (!response.ok) {
       return NextResponse.json(
-        { success: false, error: `Vatican News respondió ${response.status}` },
+        { success: false, error: `Vatican News respondió ${response.status}`, url },
         { status: 502 }
       );
     }
@@ -84,7 +91,12 @@ export async function GET() {
 
     if (!lecturas.evangelio?.lectura) {
       return NextResponse.json(
-        { success: false, error: 'No se encontró el Evangelio del Día en el HTML' },
+        {
+          success: false,
+          error: 'No se encontró el Evangelio del Día en el HTML',
+          fecha: fechaUrl,
+          url,
+        },
         { status: 404 }
       );
     }

@@ -1,8 +1,10 @@
-const CACHE = 'lumina-v1'
-const ASSETS = ['/', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']
+const CACHE = 'lumina-v2'
+const ASSETS = ['/', '/manifest.json']
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)))
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(ASSETS))
+  )
   self.skipWaiting()
 })
 
@@ -17,13 +19,29 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return
+
+  const url = new URL(e.request.url)
+
+  // Solo manejamos peticiones del mismo origen y dejamos /api/ siempre en vivo
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+    return
+  }
+
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        const copy = res.clone()
-        caches.open(CACHE).then((c) => c.put(e.request, copy))
+        if (res && res.ok) {
+          const copy = res.clone()
+          caches.open(CACHE).then((c) => c.put(e.request, copy))
+        }
         return res
       })
-      .catch(() => caches.match(e.request).then((r) => r || caches.match('/')))
+      .catch(() =>
+        caches.match(e.request).then((r) => {
+          if (r) return r
+          if (e.request.mode === 'navigate') return caches.match('/')
+          return new Response('', { status: 503, statusText: 'Offline' })
+        })
+      )
   )
 })
