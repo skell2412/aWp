@@ -1,16 +1,16 @@
 {
-  "name": "Lumina - Espacio de Paz y Esperanza",
-  "short_name": "Lumina",
-  "description": "PWA de pasajes bíblicos, estados de ánimo y reflexión diaria.",
+  "name": "LUMINA",
+  "short_name": "LUMINA",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f7f4ed",
-  "theme_color": "#c5a059",
+  "background_color": "#ffffff",
+  "theme_color": "#111216",
   "icons": [
     {
-      "src": "/favicon.ico",
+      "src": "/icon-lumina.svg",
       "sizes": "any",
-      "type": "image/x-icon"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
